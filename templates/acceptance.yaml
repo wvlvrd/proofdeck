@@ -1,0 +1,22 @@
+# Acceptance template. Exactly one form per check — never both.
+#
+# Literal form: for deterministic outputs.
+#   - id: basic
+#     cmd: ["python", "specs/solve.py", "fixtures/in1.txt"]
+#     expect: { exit_code: 0, stdout_contains: "date,label" }
+#     inputs: { fixture: "fixtures/in1.txt" }
+#
+# Evaluator form: for generative artifacts (coordinates, vectors, geometry).
+# The evaluator lives in the pack's scripts/, is hash-pinned, and is read-only to
+# builders. It is invoked as `<evaluator> <artifact> <fixture> <expected>` and must
+# print one JSON line of counts: {"passed": n, "failed": m, "failures": [...]}.
+#   - id: heldout_shape
+#     evaluator_script: check_csv.py
+#     evaluator_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+#     heldout: true
+#     inputs:
+#       cmd: ["python", "specs/solve.py", "heldout/in3.txt", "logs/in3.csv"]
+#       artifact: "logs/in3.csv"
+#       fixture: "heldout/in3.txt"
+#       expected: "heldout/in3.expected.csv"
+checks: []

@@ -1,0 +1,13 @@
+# Claim ledger template. Statuses: RUN | SOURCED | ASSUMED | DEAD.
+# RUN and DEAD require `evidence` (a path or URL). Nothing is ever silently deleted:
+# a claim is downgraded to DEAD with evidence, so the receipt can still name it.
+claims:
+  - id: C1
+    text: "Replace with the first thing this build depends on."
+    status: ASSUMED
+    created: "1970-01-01T00:00:00Z"
+  - id: C2
+    text: "Replace with a claim that has been executed and observed."
+    status: RUN
+    evidence: "runs/1.json"
+    created: "1970-01-01T00:00:00Z"

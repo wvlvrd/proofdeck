@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "run_state.schema.json",
+  "title": "run_state",
+  "type": "object",
+  "required": [
+    "run_id",
+    "project",
+    "pack",
+    "stage",
+    "autonomy",
+    "budgets",
+    "yield_count",
+    "retry_counts",
+    "contract_hash",
+    "created",
+    "updated",
+    "status"
+  ],
+  "properties": {
+    "run_id": { "type": "string", "minLength": 1 },
+    "project": { "type": "string", "minLength": 1 },
+    "pack": { "type": "string", "minLength": 1 },
+    "stage": { "enum": ["mirror", "research", "verdict", "build", "grade", "done"] },
+    "autonomy": { "type": "string" },
+    "budgets": {
+      "type": "object",
+      "required": ["max_retries_per_module", "max_yields", "wall_clock_hours"],
+      "properties": {
+        "max_retries_per_module": { "type": "integer", "minimum": 0 },
+        "max_yields": { "type": "integer", "minimum": 0 },
+        "wall_clock_hours": { "type": "number", "minimum": 0 }
+      }
+    },
+    "yield_count": { "type": "integer", "minimum": 0 },
+    "retry_counts": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "contract_hash": { "type": "string" },
+    "created": { "type": "string" },
+    "updated": { "type": "string" },
+    "status": { "enum": ["active", "halted", "complete"] },
+    "approvals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mirror": { "$ref": "#/$defs/approval" },
+        "verdict": {
+          "allOf": [
+            { "$ref": "#/$defs/approval" },
+            {
+              "required": ["option", "read"],
+              "properties": {
+                "option": { "type": "integer", "minimum": 1, "maximum": 3 },
+                "option_text": { "type": "string" },
+                "read": { "enum": ["PROVEN", "PLAUSIBLE", "FANTASY"] }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "approval": {
+      "type": "object",
+      "required": ["sha256", "approved_at"],
+      "properties": {
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "approved_at": { "type": "string" }
+      }
+    }
+  },
+  "additionalProperties": true
+}

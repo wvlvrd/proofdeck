@@ -1,0 +1,4 @@
+- 2026-03-05 [admin] seeded allowlist
+plain prose, ignored
+- 2026-03-04 [dev] wrote the schema
+- 2026-03-05 [admin] checked budgets

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "metrics.schema.json",
+  "title": "metric_record",
+  "type": "object",
+  "required": ["stage", "model", "input_tokens", "output_tokens", "created"],
+  "properties": {
+    "stage": { "type": "string" },
+    "model": { "type": "string" },
+    "input_tokens": { "type": "integer", "minimum": 0 },
+    "output_tokens": { "type": "integer", "minimum": 0 },
+    "created": { "type": "string" }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,45 @@
+# Demo pack acceptance — one literal check + two evaluator-form checks.
+#
+# Path convention (split deliberately — this is the point of the pack):
+#   * VISIBLE payload — fixtures/, goldens/ — is referenced RELATIVE to the
+#     blackboard, the cwd every check runs in. Builders are meant to see it.
+#   * HELD-OUT payload — heldout/ — is referenced through the <PACK> token, which
+#     the grader expands to the absolute pack directory, and is NEVER laid out
+#     inside a blackboard. The builder works in that workspace, so a held-out set
+#     stored there would not be held out at all. tests/test_demo_pack.py asserts
+#     the expanded paths resolve inside the pack directory.
+#
+# The grader runs each inputs.cmd producer itself (cwd = the blackboard) and fails
+# the check outright if the producer exits non-zero — nothing stale is graded.
+#
+# visible_stdout is the LITERAL check. It exists so the mutation binding in
+# harness.yaml actually fires: mutation sensitivity is computed inside the literal
+# path (proofdeck/grade.py::_run_literal), so a pack with only evaluator-form checks
+# can never detect a solution that ignores its input.
+checks:
+  - id: visible_stdout
+    cmd: ["python", "specs/solve.py", "fixtures/in1.txt", "logs/in1.csv"]
+    expect:
+      exit_code: 0
+      stdout_contains: "date,label"
+    inputs:
+      fixture: "fixtures/in1.txt"
+
+  - id: visible_golden
+    evaluator_script: check_csv.py
+    evaluator_sha256: "12c1eb36fa244ed5dac340e831815e188fa8fa8109d7dff5c571a00d2ad7ec78"
+    inputs:
+      cmd: ["python", "specs/solve.py", "goldens/in2.txt", "logs/in2.csv"]
+      artifact: "logs/in2.csv"
+      fixture: "goldens/in2.txt"
+      expected: "goldens/in2.expected.csv"
+
+  - id: heldout_golden
+    evaluator_script: check_csv.py
+    evaluator_sha256: "12c1eb36fa244ed5dac340e831815e188fa8fa8109d7dff5c571a00d2ad7ec78"
+    heldout: true
+    inputs:
+      cmd: ["python", "specs/solve.py", "<PACK>/heldout/in3.txt", "logs/in3.csv"]
+      artifact: "logs/in3.csv"
+      fixture: "<PACK>/heldout/in3.txt"
+      expected: "<PACK>/heldout/in3.expected.csv"

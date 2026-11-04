@@ -1,0 +1,65 @@
+# ---- Secrets & local environment -------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.yaml
+secrets*.yml
+.netrc
+
+# ---- Python bytecode / caches ------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# ---- Build / packaging (hatchling, uv) ----------------------------------------
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+wheels/
+
+# ---- Virtual environments -----------------------------------------------------
+.venv/
+venv/
+env/
+
+# ---- Proofdeck runtime state ----------------------------------------------------
+# Default state dir (PROOFDECK_STATE_DIR); run blackboards,
+# registries and atomic-write temp files never belong in the repo.
+.proofdeck/
+runs/
+run_registry.jsonl
+state.json.tmp
+*.tmp
+
+# ---- OS artifacts -------------------------------------------------------------
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ---- IDE / editor -------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.claude/settings.local.json
+
+# ---- Local-only node tooling for docs/ build scripts --------------------------
+node_modules/

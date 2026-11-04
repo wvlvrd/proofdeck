@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "claim_ledger.schema.json",
+  "title": "claim_ledger",
+  "type": "object",
+  "required": ["claims"],
+  "properties": {
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "status", "created"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^C[0-9]+$" },
+          "text": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["RUN", "SOURCED", "ASSUMED", "DEAD"] },
+          "evidence": { "type": "string" },
+          "created": { "type": "string" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "status": { "enum": ["RUN", "DEAD"] } }, "required": ["status"] },
+            "then": { "required": ["evidence"] }
+          }
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

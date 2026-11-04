@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "acceptance.schema.json",
+  "title": "acceptance",
+  "type": "object",
+  "required": ["checks"],
+  "properties": {
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "inputs"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "heldout": { "type": "boolean" },
+          "inputs": { "type": "object" }
+        },
+        "oneOf": [
+          {
+            "title": "literal",
+            "required": ["cmd", "expect"],
+            "properties": {
+              "cmd": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "expect": {
+                "type": "object",
+                "required": ["exit_code"],
+                "properties": {
+                  "exit_code": { "type": "integer" },
+                  "stdout_contains": { "type": "string" }
+                },
+                "additionalProperties": true
+              }
+            },
+            "not": { "required": ["evaluator_script"] }
+          },
+          {
+            "title": "evaluator",
+            "required": ["evaluator_script", "evaluator_sha256"],
+            "properties": {
+              "evaluator_script": { "type": "string", "minLength": 1 },
+              "evaluator_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            },
+            "not": { "required": ["expect"] }
+          }
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,4 @@
+- 2026-01-03 [work] wrote the spine
+- 2026-01-02 [home] fixed the door
+this line is ignored (no dash-date-tag shape)
+- 2026-01-03 [rest] slept

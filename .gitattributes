@@ -1,0 +1,4 @@
+# Pinned evaluators are verified by sha256 over raw bytes, so line endings must
+# never be rewritten on checkout (e.g. core.autocrlf=true on Windows).
+* text=auto eol=lf
+*.png binary

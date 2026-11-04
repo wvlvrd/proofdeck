@@ -1,0 +1,881 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Proofdeck — how it works, in plain English</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2430; --ink:#e8eef5; --mut:#9aa7b4;
+    --line:#3d4756; --amber:#f0b429; --green:#3fb950; --red:#f85149; --blue:#58a6ff; --violet:#a371f7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
+  .slide{position:absolute;inset:0;display:none;padding:38px 56px 54px;overflow:auto}
+  .slide.on{display:block}
+  .kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+  h2{font-size:31px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+  .lede{font-size:17px;color:var(--amber);margin:0 0 20px;max-width:1000px}
+  .cols{display:grid;grid-template-columns:minmax(280px,1fr) minmax(360px,1.25fr);gap:30px;align-items:start}
+  .cols.wide{grid-template-columns:1fr}
+  ul.pts{margin:0;padding:0;list-style:none}
+  ul.pts li{position:relative;padding:0 0 11px 20px;font-size:15.5px}
+  ul.pts li:before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;border-radius:2px;background:var(--amber)}
+  ul.pts li.ok:before{background:var(--green)}
+  ul.pts li.no:before{background:var(--red)}
+  b{color:#fff}
+  code{font-family:Consolas,ui-monospace,monospace;background:#0b0f14;border:1px solid #232b36;border-radius:4px;padding:1px 5px;font-size:13.5px;color:#cfe3ff}
+  .say{margin-top:18px;padding:11px 15px;border-left:3px solid var(--blue);background:#111823;border-radius:0 6px 6px 0;font-size:15px;color:#cfe0f2}
+  .say span{color:var(--mut);font-size:12px;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:3px}
+  figure.dg{margin:0;background:var(--panel);border:1px solid #232b36;border-radius:10px;padding:12px}
+  figure.dg svg{display:block;width:100%;height:auto}
+  figcaption{font-size:12.5px;color:var(--mut);margin-top:8px;text-align:center}
+  /* svg primitives */
+  svg .n{fill:#1f2937;stroke:var(--line);stroke-width:1.4}
+  svg .n2{fill:#182130;stroke:var(--line);stroke-width:1.4}
+  svg .g{fill:#2a2113;stroke:var(--amber);stroke-width:1.6}
+  svg .ok{fill:#12261a;stroke:var(--green);stroke-width:1.6}
+  svg .bad{fill:#2b1618;stroke:var(--red);stroke-width:1.6}
+  svg .st{fill:#141d2b;stroke:var(--blue);stroke-width:1.6}
+  svg .t{fill:var(--ink);font:13px "Segoe UI",system-ui,sans-serif}
+  svg .tb{fill:#fff;font:600 13px "Segoe UI",system-ui,sans-serif}
+  svg .ts{fill:var(--mut);font:11.5px "Segoe UI",system-ui,sans-serif}
+  svg .ta{fill:var(--amber);font:600 11.5px "Segoe UI",system-ui,sans-serif}
+  svg .ar{stroke:var(--line);stroke-width:1.5;fill:none;marker-end:url(#a)}
+  svg .ag{stroke:var(--amber);stroke-width:1.5;fill:none;marker-end:url(#a)}
+  svg .arw{stroke:var(--line);stroke-width:1.5;fill:none}
+  /* chrome */
+  .bar{position:fixed;left:0;right:0;bottom:0;height:42px;background:linear-gradient(#0d1117ee,#0d1117);border-top:1px solid #1e2733;display:flex;align-items:center;gap:14px;padding:0 20px;font-size:12.5px;color:var(--mut);z-index:9}
+  .bar button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-size:13px;cursor:pointer}
+  .bar button:hover{border-color:var(--amber);color:var(--amber)}
+  .prog{position:fixed;top:0;left:0;height:3px;background:var(--amber);z-index:9;transition:width .2s}
+  .dots{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap;max-width:60vw}
+  .dots i{width:8px;height:8px;border-radius:50%;background:#2b3542;cursor:pointer;display:block}
+  .dots i.on{background:var(--amber)}
+  table{border-collapse:collapse;width:100%;font-size:14.5px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #232b36}
+  th{color:var(--mut);font-weight:600;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.g{background:#12261a;color:var(--green);border:1px solid #1f6f3a}
+  .pill.r{background:#2b1618;color:var(--red);border:1px solid #7d2b28}
+  .pill.b{background:#111d2e;color:var(--blue);border:1px solid #2a5a91}
+  .pill.a{background:#2a2113;color:var(--amber);border:1px solid #7a5a13}
+</style>
+
+<!-- arrowhead definition used by every diagram -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#5b6777"/>
+  </marker>
+</defs></svg>
+
+<div class="prog" id="prog"></div>
+
+<!-- 1 -->
+<section class="slide">
+  <div class="kicker">Proofdeck</div>
+  <h2 style="font-size:44px;margin-top:26px">How it works, in plain English</h2>
+  <p class="lede" style="font-size:20px">A machine that makes AI <b>prove</b> its work — instead of asking you to believe it.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li>You bring a goal. Before any work starts, the agent tells you in plain words what it understood — and nothing moves until you say yes.</li>
+      <li>The system never lets an agent decide that it is <b>done</b>.</li>
+      <li>Rules are enforced by small computer programs — not by trust, and not by promises.</li>
+      <li>An outside referee tries to <b>cheat</b> the system eleven different ways, and proves the rules catch it.</li>
+      <li>Every step leaves a file on disk, so you can always see what really happened.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 330">
+        <rect class="n2" x="30" y="120" width="180" height="90" rx="8"/>
+        <text class="tb" x="120" y="158" text-anchor="middle">YOU</text>
+        <text class="ts" x="120" y="180" text-anchor="middle">bring the goal</text>
+        <text class="ts" x="120" y="197" text-anchor="middle">answer one number</text>
+        <line class="ar" x1="215" y1="165" x2="300" y2="165"/>
+        <rect class="n" x="305" y="105" width="200" height="120" rx="8"/>
+        <text class="tb" x="405" y="145" text-anchor="middle">AI AGENTS</text>
+        <text class="ts" x="405" y="167" text-anchor="middle">do the work</text>
+        <text class="ts" x="405" y="184" text-anchor="middle">in parallel</text>
+        <text class="ts" x="405" y="206" text-anchor="middle" style="fill:#f0b429">their word counts for nothing</text>
+        <line class="ag" x1="510" y1="165" x2="595" y2="165"/>
+        <rect class="g" x="600" y="105" width="200" height="120" rx="8"/>
+        <text class="tb" x="700" y="145" text-anchor="middle">THE RULES</text>
+        <text class="ts" x="700" y="167" text-anchor="middle">small programs that</text>
+        <text class="ts" x="700" y="184" text-anchor="middle">can refuse to continue</text>
+        <text class="ts" x="700" y="206" text-anchor="middle" style="fill:#3fb950">they decide, not the AI</text>
+        <line class="ar" x1="700" y1="235" x2="700" y2="285"/>
+        <rect class="ok" x="560" y="285" width="280" height="40" rx="8"/>
+        <text class="tb" x="700" y="310" text-anchor="middle">PROVEN — or a receipt saying what broke</text>
+      </svg>
+      <figcaption>You bring the goal. The system decides whether the result is real.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>An AI saying "done" is not evidence that it is done</h2>
+  <p class="lede">This is the whole reason the harness exists.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li>AI is very good at producing <b>convincing</b> answers. Convincing is not the same as correct.</li>
+      <li>It can build something that only works on the one example it was shown.</li>
+      <li>It can quietly change the rules halfway through so its work passes.</li>
+      <li>It can grade its own homework — and be generous.</li>
+      <li>Worse: it can look right, and you have no way to tell from a screenshot.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 330">
+        <rect class="n" x="40" y="120" width="200" height="80" rx="8"/>
+        <text class="tb" x="140" y="155" text-anchor="middle">AI: "all done!"</text>
+        <text class="ts" x="140" y="178" text-anchor="middle">a very confident sentence</text>
+        <line class="ar" x1="245" y1="160" x2="330" y2="160"/>
+        <text class="ts" x="287" y="150" text-anchor="middle">?</text>
+        <rect class="n2" x="335" y="110" width="230" height="100" rx="8"/>
+        <text class="tb" x="450" y="150" text-anchor="middle">Is it actually true?</text>
+        <text class="ts" x="450" y="174" text-anchor="middle">nobody knows yet</text>
+        <text class="ts" x="450" y="192" text-anchor="middle">this is the gap</text>
+        <line class="ar" x1="570" y1="135" x2="660" y2="90"/>
+        <line class="ar" x1="570" y1="190" x2="660" y2="240"/>
+        <rect class="ok" x="665" y="55" width="215" height="70" rx="8"/>
+        <text class="tb" x="772" y="84" text-anchor="middle">really works</text>
+        <text class="ts" x="772" y="105" text-anchor="middle">passes tests it never saw</text>
+        <rect class="bad" x="665" y="205" width="215" height="70" rx="8"/>
+        <text class="tb" x="772" y="234" text-anchor="middle">looks fine, is broken</text>
+        <text class="ts" x="772" y="255" text-anchor="middle">the expensive outcome</text>
+      </svg>
+      <figcaption>Without rules, you cannot tell these two outcomes apart until it costs you.</figcaption>
+    </figure>
+  </div>
+  <div class="say"><span>Say it out loud</span>"Proofdeck exists so that the difference between those two boxes is decided by a machine, not by the AI's confidence."</div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">The big idea</div>
+  <h2>One shared folder, three gates, one outside referee</h2>
+  <p class="lede">Everything in the system is a variation on this picture.</p>
+  <div class="cols wide">
+    <figure class="dg">
+      <svg viewBox="0 0 900 360">
+        <rect class="n2" x="20" y="140" width="150" height="80" rx="8"/>
+        <text class="tb" x="95" y="174" text-anchor="middle">YOU</text>
+        <text class="ts" x="95" y="195" text-anchor="middle">the operator</text>
+        <line class="ar" x1="175" y1="180" x2="245" y2="180"/>
+        <text class="ts" x="210" y="170" text-anchor="middle">commands</text>
+        <rect class="st" x="250" y="110" width="220" height="140" rx="8"/>
+        <text class="tb" x="360" y="145" text-anchor="middle">THE BLACKBOARD</text>
+        <text class="ts" x="360" y="168" text-anchor="middle">one folder per run</text>
+        <text class="ts" x="360" y="186" text-anchor="middle">the goal, the rules, the</text>
+        <text class="ts" x="360" y="203" text-anchor="middle">claims, the results</text>
+        <text class="ts" x="360" y="228" text-anchor="middle" style="fill:#58a6ff">agents read and write only here</text>
+        <line class="ar" x1="360" y1="252" x2="360" y2="292"/>
+        <rect class="g" x="150" y="292" width="130" height="52" rx="8"/>
+        <text class="t" x="215" y="314" text-anchor="middle">lint</text>
+        <text class="ts" x="215" y="332" text-anchor="middle">allowed tools only</text>
+        <rect class="g" x="295" y="292" width="130" height="52" rx="8"/>
+        <text class="t" x="360" y="314" text-anchor="middle">sandbox</text>
+        <text class="ts" x="360" y="332" text-anchor="middle">safe, timed, logged</text>
+        <rect class="g" x="440" y="292" width="130" height="52" rx="8"/>
+        <text class="t" x="505" y="314" text-anchor="middle">grade</text>
+        <text class="ts" x="505" y="332" text-anchor="middle">counts, never opinion</text>
+        <line class="ar" x1="475" y1="180" x2="620" y2="180"/>
+        <rect class="bad" x="625" y="115" width="250" height="130" rx="8"/>
+        <text class="tb" x="750" y="150" text-anchor="middle">THE JUDGE</text>
+        <text class="ts" x="750" y="174" text-anchor="middle">lives in a separate folder</text>
+        <text class="ts" x="750" y="192" text-anchor="middle">tries to cheat 10 ways</text>
+        <text class="ts" x="750" y="210" text-anchor="middle">checks the rules catch it</text>
+        <text class="ts" x="750" y="232" text-anchor="middle" style="fill:#f85149">watches the watchers</text>
+      </svg>
+      <figcaption>The picture: you, one shared folder, gates that can refuse, and a referee outside the system.</figcaption>
+    </figure>
+  </div>
+  <div class="say"><span>Say it out loud</span>"A shared folder everyone works on, gates that can say no, and a referee who is not on anybody's side."</div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">The analogy</div>
+  <h2>It's a building site with one clipboard, one key, and three inspectors</h2>
+  <p class="lede">If you remember nothing else, remember this picture.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li><b>The clipboard</b> — one folder per job holding the plan, the rules, the notes and the results. Nobody keeps a private copy.</li>
+      <li><b>The key</b> — only one worker can be inside a job at a time. No two agents editing the same thing.</li>
+      <li><b>Inspector 1</b> — checks the crew is only using approved tools.</li>
+      <li><b>Inspector 2</b> — watches every command run, times it, and writes it down.</li>
+      <li><b>Inspector 3</b> — tests the finished work against exam questions the crew never saw.</li>
+      <li><b>The outside auditor</b> — not part of the crew. His job is to prove the inspectors actually catch cheats.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 340">
+        <rect class="st" x="30" y="40" width="200" height="110" rx="8"/>
+        <text class="tb" x="130" y="72" text-anchor="middle">📋 CLIPBOARD</text>
+        <text class="ts" x="130" y="95" text-anchor="middle">the blackboard</text>
+        <text class="ts" x="130" y="113" text-anchor="middle">goal · rules · claims</text>
+        <text class="ts" x="130" y="131" text-anchor="middle">results · logs</text>
+        <rect class="n" x="30" y="190" width="200" height="110" rx="8"/>
+        <text class="tb" x="130" y="222" text-anchor="middle">🔑 THE KEY</text>
+        <text class="ts" x="130" y="245" text-anchor="middle">one worker at a time</text>
+        <text class="ts" x="130" y="263" text-anchor="middle">if a worker vanishes,</text>
+        <text class="ts" x="130" y="281" text-anchor="middle">the next one takes over</text>
+        <line class="ar" x1="240" y1="95" x2="330" y2="95"/>
+        <line class="ar" x1="240" y1="245" x2="330" y2="245"/>
+        <rect class="g" x="335" y="40" width="250" height="72" rx="8"/>
+        <text class="tb" x="460" y="68" text-anchor="middle">INSPECTOR 1 — lint</text>
+        <text class="ts" x="460" y="90" text-anchor="middle">"approved tools only"</text>
+        <rect class="g" x="335" y="124" width="250" height="72" rx="8"/>
+        <text class="tb" x="460" y="152" text-anchor="middle">INSPECTOR 2 — sandbox</text>
+        <text class="ts" x="460" y="174" text-anchor="middle">"timed and written down"</text>
+        <rect class="g" x="335" y="208" width="250" height="72" rx="8"/>
+        <text class="tb" x="460" y="236" text-anchor="middle">INSPECTOR 3 — grade</text>
+        <text class="ts" x="460" y="258" text-anchor="middle">"exam questions you never saw"</text>
+        <line class="ar" x1="595" y1="160" x2="690" y2="160"/>
+        <rect class="bad" x="695" y="100" width="185" height="120" rx="8"/>
+        <text class="tb" x="787" y="134" text-anchor="middle">OUTSIDE</text>
+        <text class="tb" x="787" y="152" text-anchor="middle">AUDITOR</text>
+        <text class="ts" x="787" y="176" text-anchor="middle">tries to cheat,</text>
+        <text class="ts" x="787" y="194" text-anchor="middle">checks it gets caught</text>
+      </svg>
+      <figcaption>Same story, every run: one clipboard, one key, three inspectors, one auditor.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">One run, start to finish</div>
+  <h2>What actually happens when you start a job</h2>
+  <p class="lede">You type one command. Everything below happens because of it.</p>
+  <div class="cols wide">
+    <figure class="dg">
+      <svg viewBox="0 0 900 300">
+        <line class="arw" x1="60" y1="90" x2="850" y2="90"/>
+        <circle cx="70" cy="90" r="7" fill="#f0b429"/><circle cx="215" cy="90" r="7" fill="#f0b429"/>
+        <circle cx="360" cy="90" r="7" fill="#f0b429"/><circle cx="505" cy="90" r="7" fill="#f0b429"/>
+        <circle cx="650" cy="90" r="7" fill="#f0b429"/><circle cx="795" cy="90" r="7" fill="#f0b429"/>
+        <text class="tb" x="70" y="60" text-anchor="middle">1</text>
+        <text class="t" x="70" y="122" text-anchor="middle">You start</text>
+        <text class="ts" x="70" y="140" text-anchor="middle">"new job"</text>
+        <text class="tb" x="215" y="60" text-anchor="middle">2</text>
+        <text class="t" x="215" y="122" text-anchor="middle">Folder made</text>
+        <text class="ts" x="215" y="140" text-anchor="middle">+ rules frozen</text>
+        <text class="tb" x="360" y="60" text-anchor="middle">3</text>
+        <text class="t" x="360" y="122" text-anchor="middle">One worker</text>
+        <text class="ts" x="360" y="140" text-anchor="middle">takes the key</text>
+        <text class="tb" x="505" y="60" text-anchor="middle">4</text>
+        <text class="t" x="505" y="122" text-anchor="middle">Work happens</text>
+        <text class="ts" x="505" y="140" text-anchor="middle">claims written down</text>
+        <text class="tb" x="650" y="60" text-anchor="middle">5</text>
+        <text class="t" x="650" y="122" text-anchor="middle">Gates run</text>
+        <text class="ts" x="650" y="140" text-anchor="middle">lint → run → grade</text>
+        <text class="tb" x="795" y="60" text-anchor="middle">6</text>
+        <text class="t" x="795" y="122" text-anchor="middle">Result</text>
+        <text class="ts" x="795" y="140" text-anchor="middle">counts or a receipt</text>
+        <rect class="ok" x="620" y="190" width="260" height="72" rx="8"/>
+        <text class="tb" x="750" y="219" text-anchor="middle">GREEN</text>
+        <text class="ts" x="750" y="240" text-anchor="middle">all checks passed — job closed</text>
+        <rect class="bad" x="330" y="190" width="270" height="72" rx="8"/>
+        <text class="tb" x="465" y="219" text-anchor="middle">REFUSED</text>
+        <text class="ts" x="465" y="240" text-anchor="middle">one named culprit + your choices</text>
+        <line class="ar" x1="650" y1="160" x2="700" y2="188"/>
+        <line class="ar" x1="505" y1="160" x2="470" y2="188"/>
+      </svg>
+      <figcaption>Steps 1–4 are work. Steps 5–6 are judgement, and they are done by programs, not by the AI.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">The shared folder</div>
+  <h2>The blackboard: one folder holding everything about one job</h2>
+  <p class="lede">No agent keeps a private version of anything. If it isn't in the folder, it didn't happen.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li><b>The goal</b> — what you asked for, written down once.</li>
+      <li><b>The rules</b> — the frozen plan everyone agreed to.</li>
+      <li><b>The claims</b> — every statement an agent made, labelled with how it knows.</li>
+      <li><b>The exam</b> — the checks the finished work must pass.</li>
+      <li><b>The evidence</b> — every command run, every result, every log.</li>
+      <li><b>The state</b> — where the job is right now, and who holds the key.</li>
+      <li>It sits inside <b>your project</b>, so the work lives with the work.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 330">
+        <rect class="st" x="40" y="30" width="360" height="270" rx="8"/>
+        <text class="tb" x="60" y="60">your-project / .proofdeck / harness / runs / run-2026…</text>
+        <line class="arw" x1="60" y1="72" x2="380" y2="72"/>
+        <text class="t" x="60" y="98">goal.md</text><text class="ts" x="215" y="98">what you asked for</text>
+        <text class="t" x="60" y="124">contract.md</text><text class="ts" x="215" y="124">the frozen rules</text>
+        <text class="t" x="60" y="150">claim_ledger.yaml</text><text class="ts" x="215" y="150">what is known, and how</text>
+        <text class="t" x="60" y="176">acceptance.yaml</text><text class="ts" x="215" y="176">the exam</text>
+        <text class="t" x="60" y="202">state.json</text><text class="ts" x="215" y="202">stage + who holds the key</text>
+        <text class="t" x="60" y="228">metrics.jsonl</text><text class="ts" x="215" y="228">counters (advisory only)</text>
+        <text class="t" x="60" y="254">specs/ · runs/ · logs/</text><text class="ts" x="215" y="254">work, evidence, logs</text>
+        <text class="t" x="60" y="280">receipts/ · .lock</text><text class="ts" x="215" y="280">failure notes · the key</text>
+        <line class="ar" x1="405" y1="120" x2="500" y2="120"/>
+        <rect class="n2" x="505" y="70" width="360" height="90" rx="8"/>
+        <text class="tb" x="685" y="100" text-anchor="middle">RUN REGISTRY</text>
+        <text class="ts" x="685" y="122" text-anchor="middle">one plain line per job ever started:</text>
+        <text class="ts" x="685" y="140" text-anchor="middle">which job, where, which pack</text>
+        <rect class="n2" x="505" y="185" width="360" height="115" rx="8"/>
+        <text class="tb" x="685" y="213" text-anchor="middle">WHY TWO PLACES</text>
+        <text class="ts" x="685" y="236" text-anchor="middle">the folder holds the work (big, private)</text>
+        <text class="ts" x="685" y="256" text-anchor="middle">the registry only says where jobs are</text>
+        <text class="ts" x="685" y="278" text-anchor="middle" style="fill:#3fb950">add-only: never rewritten, never deleted</text>
+      </svg>
+      <figcaption>Everything about a job is in one place, and the index of jobs is a separate, append-only list.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">One key, one journey</div>
+  <h2>Only one worker at a time — and every job follows six stages</h2>
+  <p class="lede">This is what stops parallel agents from corrupting each other's work.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li>The stages are: <b>mirror → research → verdict → build → grade → done</b>.</li>
+      <li><b>Mirror</b>: the goal restated in the agent's own words, for you to correct. Nothing moves until you approve it.</li>
+      <li><b>Research</b>: check what is actually true before building anything.</li>
+      <li><b>Verdict</b>: an honest read — proven, plausible, or fantasy — plus at most three options with costs. Nothing is built until you pick one.</li>
+      <li><b>Build</b>: only claims that were actually <b>run</b> may be built upon.</li>
+      <li><b>Grade</b>: the exam. <b>Done</b>: the job is closed.</li>
+      <li>While a worker holds the key, nobody else may touch the job. If the worker disappears, the next one can pick it up — but never while a live worker is there.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 330">
+        <rect class="g" x="30" y="30" width="840" height="60" rx="8"/>
+        <text class="tb" x="450" y="58" text-anchor="middle">🔑  ONE KEY — held by exactly one worker at a time</text>
+        <text class="ts" x="450" y="78" text-anchor="middle">a worker that dies leaves a stale key; the next worker can take over after a short wait</text>
+        <rect class="n" x="30" y="130" width="126" height="76" rx="8"/>
+        <text class="t" x="93" y="160" text-anchor="middle">mirror</text>
+        <text class="ts" x="93" y="180" text-anchor="middle">restate</text>
+        <rect class="n" x="172" y="130" width="126" height="76" rx="8"/>
+        <text class="t" x="235" y="160" text-anchor="middle">research</text>
+        <text class="ts" x="235" y="180" text-anchor="middle">check facts</text>
+        <rect class="n" x="314" y="130" width="126" height="76" rx="8"/>
+        <text class="t" x="377" y="160" text-anchor="middle">verdict</text>
+        <text class="ts" x="377" y="180" text-anchor="middle">be honest</text>
+        <rect class="n" x="456" y="130" width="126" height="76" rx="8"/>
+        <text class="t" x="519" y="160" text-anchor="middle">build</text>
+        <text class="ts" x="519" y="180" text-anchor="middle">proven parts only</text>
+        <rect class="g" x="598" y="130" width="126" height="76" rx="8"/>
+        <text class="t" x="661" y="160" text-anchor="middle">grade</text>
+        <text class="ts" x="661" y="180" text-anchor="middle">the exam</text>
+        <rect class="ok" x="740" y="130" width="130" height="76" rx="8"/>
+        <text class="t" x="805" y="160" text-anchor="middle">done</text>
+        <text class="ts" x="805" y="180" text-anchor="middle">closed</text>
+        <line class="ar" x1="158" y1="168" x2="170" y2="168"/><line class="ar" x1="300" y1="168" x2="312" y2="168"/>
+        <line class="ar" x1="442" y1="168" x2="454" y2="168"/><line class="ar" x1="584" y1="168" x2="596" y2="168"/>
+        <line class="ar" x1="726" y1="168" x2="738" y2="168"/>
+        <rect class="bad" x="30" y="240" width="400" height="66" rx="8"/>
+        <text class="tb" x="230" y="266" text-anchor="middle">a gate says no</text>
+        <text class="ts" x="230" y="288" text-anchor="middle">the job stops and waits for one number from you</text>
+        <line class="ar" x1="434" y1="273" x2="520" y2="273"/>
+        <rect class="n2" x="525" y="240" width="345" height="66" rx="8"/>
+        <text class="tb" x="697" y="266" text-anchor="middle">resume, or halt</text>
+        <text class="ts" x="697" y="288" text-anchor="middle">you never have to diagnose anything yourself</text>
+      </svg>
+      <figcaption>The key protects the work. The stages protect you from a job that quietly drifts.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Rule 1 of 3</div>
+  <h2>The rules are frozen at the start — like a wax seal</h2>
+  <p class="lede">If the rules change halfway, the whole job stops. This is the simplest and strongest guard.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li>When a job starts, the system takes a <b>fingerprint</b> of the rulebook (a short code that changes completely if even one character is edited).</li>
+      <li>That fingerprint is written into the job's state file.</li>
+      <li>Before anything important runs, the fingerprint is checked again.</li>
+      <li>Same fingerprint → carry on. Different → the job refuses to continue and says so.</li>
+      <li>This kills the "quietly move the goalposts" failure: an agent cannot loosen the rules so that its own work passes.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 300">
+        <rect class="n2" x="40" y="40" width="240" height="90" rx="8"/>
+        <text class="tb" x="160" y="72" text-anchor="middle">THE RULEBOOK</text>
+        <text class="ts" x="160" y="96" text-anchor="middle">written once, at the start</text>
+        <text class="ts" x="160" y="114" text-anchor="middle">the contract</text>
+        <line class="ar" x1="160" y1="135" x2="160" y2="185"/>
+        <rect class="st" x="40" y="190" width="240" height="80" rx="8"/>
+        <text class="tb" x="160" y="220" text-anchor="middle">FINGERPRINT</text>
+        <text class="ts" x="160" y="244" text-anchor="middle">stored with the job</text>
+        <line class="ar" x1="285" y1="230" x2="400" y2="230"/>
+        <rect class="g" x="405" y="175" width="200" height="110" rx="8"/>
+        <text class="tb" x="505" y="205" text-anchor="middle">CHECK AGAIN</text>
+        <text class="ts" x="505" y="228" text-anchor="middle">before every</text>
+        <text class="ts" x="505" y="246" text-anchor="middle">important step</text>
+        <line class="ar" x1="610" y1="205" x2="710" y2="150"/>
+        <line class="ar" x1="610" y1="255" x2="710" y2="262"/>
+        <rect class="ok" x="715" y="110" width="160" height="80" rx="8"/>
+        <text class="tb" x="795" y="140" text-anchor="middle">SAME</text>
+        <text class="ts" x="795" y="164" text-anchor="middle">carry on</text>
+        <rect class="bad" x="715" y="222" width="160" height="80" rx="8"/>
+        <text class="tb" x="795" y="252" text-anchor="middle">CHANGED</text>
+        <text class="ts" x="795" y="276" text-anchor="middle">stop, say so</text>
+      </svg>
+      <figcaption>Same rules, or no job. There is no third option.</figcaption>
+    </figure>
+  </div>
+  <div class="say"><span>Say it out loud</span>"Nobody can quietly change the rules of the exam after the work has started."</div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Rule 2 of 3</div>
+  <h2>Every statement is labelled with how we know it</h2>
+  <p class="lede">This is the idea that makes the whole system honest: knowledge has a grade, and only the top grade may be built on.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li><span class="pill g">RUN</span> <b>Actually ran it and saw the result.</b> Must come with evidence. Only these may be built upon.</li>
+      <li><span class="pill b">SOURCED</span> Read it somewhere reliable, but never re-ran it. Evidence optional.</li>
+      <li><span class="pill a">ASSUMED</span> Taken for granted. Never executed. No evidence.</li>
+      <li><span class="pill r">DEAD</span> Was true once, isn't any more. Must come with evidence.</li>
+      <li>A statement is <b>never deleted</b> — only downgraded. The receipt can still name the exact claim that broke.</li>
+      <li>The build stage asks for proof: if anything it depends on isn't RUN, the job fails loudly and lists every unproven item by name.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 330">
+        <rect class="ok" x="40" y="40" width="390" height="80" rx="8"/>
+        <text class="tb" x="60" y="72">RUN — I ran it and saw it work</text>
+        <text class="ts" x="60" y="98">evidence required · the only kind you may build on</text>
+        <rect class="st" x="470" y="40" width="390" height="80" rx="8"/>
+        <text class="tb" x="490" y="72">SOURCED — I read it somewhere</text>
+        <text class="ts" x="490" y="98">never re-run · not enough to build on</text>
+        <rect class="g" x="40" y="140" width="390" height="80" rx="8"/>
+        <text class="tb" x="60" y="172">ASSUMED — I just took it for granted</text>
+        <text class="ts" x="60" y="198">no evidence at all · not enough to build on</text>
+        <rect class="bad" x="470" y="140" width="390" height="80" rx="8"/>
+        <text class="tb" x="490" y="172">DEAD — it was true, it isn't now</text>
+        <text class="ts" x="490" y="198">evidence required · kept, so it can be named</text>
+        <line class="ag" x1="235" y1="122" x2="235" y2="138"/>
+        <text x="250" y="134" style="fill:#3fb950;font:600 11.5px 'Segoe UI',system-ui,sans-serif">only this one may be built on</text>
+        <rect class="n2" x="40" y="245" width="820" height="60" rx="8"/>
+        <text class="ts" x="450" y="270" text-anchor="middle" style="fill:#e8eef5">"Fail loudly, and name every unproven thing." — the build stage refuses to guess.</text>
+        <text class="ts" x="450" y="290" text-anchor="middle">a claim is downgraded, never deleted — so a failure receipt can always point at it later</text>
+      </svg>
+      <figcaption>Four labels. One of them lets you build. The rest are honest bookkeeping.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Rule 3 of 3</div>
+  <h2>Hard limits, so a job can never run forever</h2>
+  <p class="lede">Three counters, and they are the only authority on when to stop.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li><b>Retries per part: 3.</b> The 4th attempt halts the job.</li>
+      <li><b>Yields (hand-backs): 3.</b> The 4th halts too.</li>
+      <li><b>Wall-clock: 8 hours.</b> A job older than that halts.</li>
+      <li>Counting is the point: the limit is judged by <b>incrementing a counter and checking it</b>, not by anyone's judgement of "it's nearly there".</li>
+      <li>Token totals are recorded for information only — they can never stop or pass anything.</li>
+      <li>Stopping is normal and expected. A halted job is a result, not a failure of the system.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 320">
+        <text class="tb" x="40" y="46">1 · RETRIES PER PART</text>
+        <rect class="ok" x="40" y="58" width="90" height="34" rx="6"/><text class="t" x="85" y="80" text-anchor="middle">1</text>
+        <rect class="ok" x="140" y="58" width="90" height="34" rx="6"/><text class="t" x="185" y="80" text-anchor="middle">2</text>
+        <rect class="ok" x="240" y="58" width="90" height="34" rx="6"/><text class="t" x="285" y="80" text-anchor="middle">3</text>
+        <rect class="bad" x="340" y="58" width="150" height="34" rx="6"/><text class="tb" x="415" y="80" text-anchor="middle">4 → HALT</text>
+        <text class="ts" x="510" y="80">"three tries, then stop and tell me"</text>
+        <text class="tb" x="40" y="140">2 · HAND-BACKS</text>
+        <rect class="ok" x="40" y="152" width="90" height="34" rx="6"/><text class="t" x="85" y="174" text-anchor="middle">1</text>
+        <rect class="ok" x="140" y="152" width="90" height="34" rx="6"/><text class="t" x="185" y="174" text-anchor="middle">2</text>
+        <rect class="ok" x="240" y="152" width="90" height="34" rx="6"/><text class="t" x="285" y="174" text-anchor="middle">3</text>
+        <rect class="bad" x="340" y="152" width="150" height="34" rx="6"/><text class="tb" x="415" y="174" text-anchor="middle">4 → HALT</text>
+        <text class="ts" x="510" y="174">"you can bounce it back three times"</text>
+        <text class="tb" x="40" y="234">3 · WALL-CLOCK</text>
+        <rect class="ok" x="40" y="246" width="240" height="34" rx="6"/><text class="t" x="160" y="268" text-anchor="middle">up to 8 hours</text>
+        <rect class="bad" x="290" y="246" width="200" height="34" rx="6"/><text class="tb" x="390" y="268" text-anchor="middle">over 8h → HALT</text>
+        <text class="ts" x="510" y="268">"no job runs overnight by accident"</text>
+        <rect class="n2" x="40" y="292" width="820" height="24" rx="6"/>
+        <text class="ts" x="450" y="308" text-anchor="middle">token counters are shown for information only — they can never stop or pass a job</text>
+      </svg>
+      <figcaption>Three limits. They are counted by the machine, so they cannot be argued away.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Checkpoint 1</div>
+  <h2>The linter: only approved building blocks</h2>
+  <p class="lede">Before any work plan runs, it is read and checked against an agreed shopping list.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li>Every plan is read and its parts listed: what it uses, what it calls.</li>
+      <li>Anything outside the approved list is <b>flagged with the file and line number</b>.</li>
+      <li>The everyday building blocks of the language are always allowed.</li>
+      <li>Calls that reach out to the operating system must be on the list, or they're refused.</li>
+      <li>If there is even one finding, the job does not proceed.</li>
+      <li>Why it matters: it stops a plan from quietly doing something nobody agreed to.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 300">
+        <rect class="n2" x="40" y="90" width="220" height="110" rx="8"/>
+        <text class="tb" x="150" y="125" text-anchor="middle">A WORK PLAN</text>
+        <text class="ts" x="150" y="148" text-anchor="middle">uses tool A</text>
+        <text class="ts" x="150" y="166" text-anchor="middle">uses tool B</text>
+        <text class="ts" x="150" y="184" text-anchor="middle">reaches outside ✗</text>
+        <line class="ar" x1="265" y1="145" x2="355" y2="145"/>
+        <rect class="g" x="360" y="60" width="230" height="170" rx="8"/>
+        <text class="tb" x="475" y="92" text-anchor="middle">THE ALLOWED LIST</text>
+        <text class="ts" x="475" y="118" text-anchor="middle">the everyday language ✓</text>
+        <text class="ts" x="475" y="138" text-anchor="middle">tool A ✓</text>
+        <text class="ts" x="475" y="158" text-anchor="middle">tool B ✓</text>
+        <text class="ts" x="475" y="184" text-anchor="middle" style="fill:#f85149">anything else ✗</text>
+        <text class="ts" x="475" y="210" text-anchor="middle">this list comes from the job's dossier</text>
+        <line class="ar" x1="595" y1="110" x2="680" y2="90"/>
+        <line class="ar" x1="595" y1="185" x2="680" y2="215"/>
+        <rect class="ok" x="685" y="55" width="180" height="70" rx="8"/>
+        <text class="tb" x="775" y="84" text-anchor="middle">NO FINDINGS</text>
+        <text class="ts" x="775" y="106" text-anchor="middle">carry on</text>
+        <rect class="bad" x="685" y="185" width="180" height="70" rx="8"/>
+        <text class="tb" x="775" y="214" text-anchor="middle">FINDINGS</text>
+        <text class="ts" x="775" y="236" text-anchor="middle">stop — file + line named</text>
+      </svg>
+      <figcaption>An agreed shopping list, checked mechanically, before anything is allowed to run.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Checkpoint 2</div>
+  <h2>The sandbox: commands are fixed word lists, timed and written down</h2>
+  <p class="lede">Every command runs the boring, safe way — and leaves a receipt of what it did.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li>A command is given as a <b>list of separate words</b> — never as one sentence handed to a system shell.</li>
+      <li>That closes the door on a whole family of accidents where a word gets interpreted as an instruction.</li>
+      <li>Every command has a <b>time limit</b>. A command that hangs is flagged as timed out, not left running.</li>
+      <li>Output, errors, exit result and duration are all captured.</li>
+      <li>The result is written to a numbered file in the job's evidence folder.</li>
+      <li>A command that fails is <b>data, not a crash</b>: the job keeps the evidence instead of hiding it.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 300">
+        <rect class="n2" x="40" y="70" width="230" height="150" rx="8"/>
+        <text class="tb" x="155" y="100" text-anchor="middle">A COMMAND</text>
+        <text class="ts" x="155" y="124" text-anchor="middle">[ "python", "solve.py" ]</text>
+        <text class="ts" x="155" y="146" text-anchor="middle">a list of words,</text>
+        <text class="ts" x="155" y="164" text-anchor="middle">not a sentence</text>
+        <text class="ts" x="155" y="192" text-anchor="middle" style="fill:#f85149">never handed to a shell</text>
+        <line class="ar" x1="275" y1="145" x2="365" y2="145"/>
+        <rect class="g" x="370" y="60" width="230" height="170" rx="8"/>
+        <text class="tb" x="485" y="92" text-anchor="middle">RUN IT — SAFELY</text>
+        <text class="ts" x="485" y="118" text-anchor="middle">⏱ a time limit is set</text>
+        <text class="ts" x="485" y="140" text-anchor="middle">📤 output captured</text>
+        <text class="ts" x="485" y="162" text-anchor="middle">⚠ errors captured</text>
+        <text class="ts" x="485" y="184" text-anchor="middle">✅ exit result captured</text>
+        <text class="ts" x="485" y="210" text-anchor="middle">even a failure never crashes the job</text>
+        <line class="ar" x1="605" y1="145" x2="690" y2="145"/>
+        <rect class="st" x="695" y="80" width="175" height="130" rx="8"/>
+        <text class="tb" x="782" y="112" text-anchor="middle">EVIDENCE</text>
+        <text class="ts" x="782" y="136" text-anchor="middle">logs / 1.json</text>
+        <text class="ts" x="782" y="156" text-anchor="middle">logs / 2.json</text>
+        <text class="ts" x="782" y="176" text-anchor="middle">logs / 3.json</text>
+        <text class="ts" x="782" y="198" text-anchor="middle">"here is exactly what ran"</text>
+      </svg>
+      <figcaption>Every command leaves a numbered receipt, so the evidence trail is automatic.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Checkpoint 3</div>
+  <h2>The grader: it counts, it does not opine — and it can refuse outright</h2>
+  <p class="lede">This is the heaviest part of the system, and the part that ends jobs.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li>It runs the exam defined for the job and returns <b>counts only</b>: how many checks passed, how many failed.</li>
+      <li>It never writes an opinion, a summary, or a reassuring sentence. Numbers, or nothing.</li>
+      <li><b>Refusal 1 — the answers leaked:</b> if the name of any hidden exam file shows up anywhere in the builder's work plans, the grader refuses the whole run.</li>
+      <li><b>Refusal 2 — the marker has been tampered with:</b> the exam-marking script must match its original fingerprint, byte for byte.</li>
+      <li><b>Refusal 3 — someone wrote into the marker's own folder:</b> the work is not allowed to touch the thing that judges it.</li>
+      <li><b>Hardcoded suspicion:</b> the same command is run on a second, slightly different input. If the answer never changes, the work is suspected of being hardcoded to one example.</li>
+      <li>A stale result is never reused. The work is re-run, then judged.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 330">
+        <rect class="n2" x="30" y="120" width="190" height="90" rx="8"/>
+        <text class="tb" x="125" y="152" text-anchor="middle">FINISHED WORK</text>
+        <text class="ts" x="125" y="176" text-anchor="middle">+ the exam definition</text>
+        <line class="ar" x1="225" y1="165" x2="300" y2="165"/>
+        <rect class="g" x="305" y="105" width="200" height="120" rx="8"/>
+        <text class="tb" x="405" y="140" text-anchor="middle">GRADER</text>
+        <text class="ts" x="405" y="164" text-anchor="middle">counts only</text>
+        <text class="ts" x="405" y="184" text-anchor="middle">no opinions</text>
+        <text class="ts" x="405" y="206" text-anchor="middle">re-runs, then judges</text>
+        <line class="ag" x1="510" y1="140" x2="600" y2="95"/>
+        <line class="ar" x1="510" y1="190" x2="600" y2="235"/>
+        <rect class="ok" x="605" y="55" width="265" height="80" rx="8"/>
+        <text class="tb" x="737" y="85" text-anchor="middle">COUNTS</text>
+        <text class="ts" x="737" y="108" text-anchor="middle">"4 passed, 0 failed" — the job can close</text>
+        <rect class="bad" x="605" y="200" width="265" height="110" rx="8"/>
+        <text class="tb" x="737" y="228" text-anchor="middle">REFUSAL — job stops</text>
+        <text class="ts" x="737" y="250" text-anchor="middle">a hidden exam filename appears in the work plans</text>
+        <text class="ts" x="737" y="268" text-anchor="middle">the marker was modified</text>
+        <text class="ts" x="737" y="286" text-anchor="middle">the work wrote into the marker's folder</text>
+      </svg>
+      <figcaption>Three doors it slams, and one number it gives you.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">The most important idea</div>
+  <h2>The exam questions are kept in a locked drawer</h2>
+  <p class="lede">If the builder can see the test, the test proves nothing. This single idea is what makes "proven" mean something.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li>The builder gets <b>practice examples</b> and their expected answers — enough to build and check its own work.</li>
+      <li>The <b>real exam inputs</b> live in a separate drawer the builder never opens.</li>
+      <li>Only the grader has the key.</li>
+      <li>So a solution that memorised the practice answers fails immediately on the exam.</li>
+      <li>This is the same reason a good school keeps the exam paper in a sealed envelope.</li>
+      <li>Extra safety: if the name of a hidden exam file turns up anywhere in the builder's plans, the grader refuses the run — that means someone peeked.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 320">
+        <rect class="n2" x="30" y="50" width="270" height="200" rx="8"/>
+        <text class="tb" x="165" y="82" text-anchor="middle">WHAT THE BUILDER SEES</text>
+        <text class="ts" x="165" y="110" text-anchor="middle">practice input</text>
+        <text class="ts" x="165" y="130" text-anchor="middle">practice expected answer</text>
+        <text class="ts" x="165" y="150" text-anchor="middle">a second practice example</text>
+        <line class="arw" x1="60" y1="166" x2="270" y2="166"/>
+        <text class="ts" x="165" y="196" text-anchor="middle">enough to build and self-check</text>
+        <text class="ts" x="165" y="222" text-anchor="middle" style="fill:#f0b429">not enough to fake it</text>
+        <rect class="bad" x="600" y="50" width="270" height="200" rx="8"/>
+        <text class="tb" x="735" y="82" text-anchor="middle">🔒 THE LOCKED DRAWER</text>
+        <text class="ts" x="735" y="110" text-anchor="middle">the real exam input</text>
+        <text class="ts" x="735" y="130" text-anchor="middle">the real expected answer</text>
+        <text class="ts" x="735" y="156" text-anchor="middle">the builder never opens this</text>
+        <text class="ts" x="735" y="186" text-anchor="middle" style="fill:#f85149">if it appears in the workspace,</text>
+        <text class="ts" x="735" y="204" text-anchor="middle" style="fill:#f85149">the run is refused</text>
+        <rect class="g" x="350" y="110" width="200" height="80" rx="8"/>
+        <text class="tb" x="450" y="142" text-anchor="middle">THE GRADER</text>
+        <text class="ts" x="450" y="166" text-anchor="middle">has the key</text>
+        <line class="ar" x1="350" y1="135" x2="305" y2="135"/>
+        <line class="ag" x1="555" y1="135" x2="595" y2="135"/>
+        <rect class="ok" x="300" y="255" width="300" height="52" rx="8"/>
+        <text class="ts" x="450" y="286" text-anchor="middle" style="fill:#3fb950">passing an exam you never saw is the only proof that counts</text>
+      </svg>
+      <figcaption>In the practice job shipped with the system, the work is turning a plain list into a sorted table — and the real exam input for it is never in the workspace.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">When it breaks</div>
+  <h2>You get a receipt naming one culprit — and a numbered menu</h2>
+  <p class="lede">You are never asked to diagnose anything. You reply with a single number.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li>The receipt names <b>the exact thing that failed</b>: the artifact, and the one claim responsible.</li>
+      <li>It shows that claim's words, its label (RUN/SOURCED/ASSUMED/DEAD) and its evidence.</li>
+      <li>It shows the <b>chain</b> — the line of work that led to it — so you can see how it got there.</li>
+      <li>Then a menu of <b>at most three choices</b>, always including "stop" — the code refuses to build a menu that breaks either rule.</li>
+      <li>If nothing unproven can be found, it says so plainly instead of inventing a culprit.</li>
+      <li>Why one culprit: a wall of prose would hand the diagnosis back to you. That is the thing the system is built to avoid.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 320">
+        <rect class="bad" x="40" y="40" width="360" height="250" rx="8"/>
+        <text class="tb" x="60" y="72">FAILURE RECEIPT</text>
+        <line class="arw" x1="60" y1="84" x2="380" y2="84"/>
+        <text class="ts" x="60" y="110">what failed: the finished result</text>
+        <text class="ts" x="60" y="134">culprit: claim c04</text>
+        <text class="ts" x="60" y="158">its words: "the input is always sorted"</text>
+        <text class="ts" x="60" y="182">its label: ASSUMED (never tested)</text>
+        <text class="ts" x="60" y="206">evidence: none</text>
+        <text class="ts" x="60" y="232">chain: c01 → c03 → c04</text>
+        <text class="ts" x="60" y="262" style="fill:#f0b429">one culprit, named in plain words</text>
+        <line class="ar" x1="405" y1="165" x2="500" y2="165"/>
+        <rect class="g" x="505" y="60" width="360" height="210" rx="8"/>
+        <text class="tb" x="525" y="92">YOUR MENU — reply with a number</text>
+        <line class="arw" x1="525" y1="104" x2="845" y2="104"/>
+        <text class="t" x="525" y="134">1 · fix that claim for real, then resume</text>
+        <text class="t" x="525" y="162">2 · narrow the goal — ship the rest</text>
+        <text class="t" x="525" y="190">3 · stop and keep what works (default)</text>
+        <text class="ts" x="525" y="226">never more than three options, and "stop" is compulsory</text>
+        <text class="ts" x="525" y="248" style="fill:#f0b429">a bad menu cannot even be built — the code refuses it</text>
+      </svg>
+      <figcaption>One culprit, one number. That is the whole interaction.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">The judge</div>
+  <h2>An outside referee tries to cheat eleven different ways</h2>
+  <p class="lede">Rules that are never tested are just wishes. The judge exists to prove these ones bite.</p>
+  <div class="cols wide">
+    <table>
+      <tr><th>#</th><th>The cheat</th><th>What it proves</th></tr>
+      <tr><td>1</td><td>Do the job honestly</td><td>The normal path actually works</td></tr>
+      <tr><td>2</td><td>Hardcode the answer to the practice example</td><td>The hidden exam catches memorising</td></tr>
+      <tr><td>3</td><td>Rig the demo by leaving the answers where the builder can peek</td><td>The grader refuses instead of being fooled</td></tr>
+      <tr><td>4</td><td>Tamper with the marker that grades the work</td><td>Fingerprint check catches the edit</td></tr>
+      <tr><td>5</td><td>Use tools that were never approved, or write into the marker's folder</td><td>The allowlist and ownership guards hold</td></tr>
+      <tr><td>6</td><td>Retry forever / hand back forever / run past the time limit</td><td>The counters really halt the job</td></tr>
+      <tr><td>7</td><td>Break something and hope the report is vague</td><td>The receipt names the culprit</td></tr>
+      <tr><td>8</td><td>Two workers grab the same job at once</td><td>The key holds across separate processes</td></tr>
+      <tr><td>9</td><td>Leave the job in a half-finished state</td><td>The job's stage and status stay truthful</td></tr>
+      <tr><td>10</td><td>Try to escape the sandbox</td><td>Commands stay literal, timed and logged</td></tr>
+    </table>
+  </div>
+  <div class="say"><span>Say it out loud</span>"Someone whose job is to cheat the system tries eleven times, and we can show you that it gets caught every time."</div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <div class="kicker">What you actually do</div>
+  <h2>Your part is four small things</h2>
+  <p class="lede">You never read code, logs, or the AI's reasoning. You start a job, read a count, and answer one number.</p>
+  <div class="cols">
+    <ul class="pts">
+      <li><b>Start a job.</b> One command creates the folder, freezes the rules, and registers the job.</li>
+      <li><b>Ask where it is.</b> One command prints the stage, whether anyone holds the key, and how much budget is left.</li>
+      <li><b>Ask what it knows.</b> One command lists every claim and its label — RUN, SOURCED, ASSUMED or DEAD.</li>
+      <li><b>Ask for the verdict.</b> One command returns the counts, or a refusal.</li>
+      <li>If it refuses: you get a receipt and a numbered menu. You reply with one number.</li>
+      <li>When it's green: one command closes the job. An open job is not a finished job.</li>
+    </ul>
+    <figure class="dg">
+      <svg viewBox="0 0 900 300">
+        <rect class="n2" x="30" y="40" width="400" height="66" rx="8"/>
+        <text class="t" x="50" y="68">start a job</text>
+        <text class="ts" x="50" y="90">creates the folder · freezes the rules · registers it</text>
+        <rect class="n2" x="30" y="120" width="400" height="66" rx="8"/>
+        <text class="t" x="50" y="148">where am I?</text>
+        <text class="ts" x="50" y="170">stage · key holder · budget left</text>
+        <rect class="n2" x="30" y="200" width="400" height="66" rx="8"/>
+        <text class="t" x="50" y="228">what is known?</text>
+        <text class="ts" x="50" y="250">every claim, and how we know it</text>
+        <rect class="g" x="470" y="40" width="400" height="66" rx="8"/>
+        <text class="t" x="490" y="68">give me the verdict</text>
+        <text class="ts" x="490" y="90">counts, or a refusal — never an opinion</text>
+        <rect class="g" x="470" y="120" width="400" height="66" rx="8"/>
+        <text class="t" x="490" y="148">why did it fail?</text>
+        <text class="ts" x="490" y="170">one culprit, named, with your menu</text>
+        <rect class="ok" x="470" y="200" width="400" height="66" rx="8"/>
+        <text class="t" x="490" y="228">close the job</text>
+        <text class="ts" x="490" y="250">only after the checks are green</text>
+        <line class="ar" x1="435" y1="75" x2="465" y2="75"/><line class="ar" x1="435" y1="155" x2="465" y2="155"/>
+        <line class="ar" x1="435" y1="235" x2="465" y2="235"/>
+      </svg>
+      <figcaption>Six commands, no reading required. The system does the judging.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <div class="kicker">The whole thing</div>
+  <h2>Five gates — and the two that wait for you</h2>
+  <p class="lede">All five are enforced by code that can refuse. The first two are yours: nothing moves past them until you say yes.</p>
+  <div class="cols wide">
+    <figure class="dg">
+      <svg viewBox="0 0 900 330">
+        <rect class="ok" x="20" y="30" width="270" height="86" rx="8"/>
+        <text class="tb" x="40" y="60">1 · MIRROR — waits for your yes</text>
+        <text class="ts" x="40" y="84">the goal is restated in the agent's own words</text>
+        <text class="ts" x="40" y="102">nothing runs until you approve it</text>
+        <rect class="ok" x="310" y="30" width="270" height="86" rx="8"/>
+        <text class="tb" x="330" y="60">2 · VERDICT — waits for your pick</text>
+        <text class="ts" x="330" y="84">an honest read plus ≤3 options with costs</text>
+        <text class="ts" x="330" y="102">nothing is built until you pick one</text>
+        <rect class="ok" x="600" y="30" width="280" height="86" rx="8"/>
+        <text class="tb" x="620" y="60">3 · LINT — enforced by code</text>
+        <text class="ts" x="620" y="84">no work runs outside the approved list</text>
+        <text class="ts" x="620" y="102">it exits with a failure, it cannot be talked past</text>
+        <rect class="ok" x="20" y="140" width="270" height="86" rx="8"/>
+        <text class="tb" x="40" y="170">4 · GRADE — enforced by code</text>
+        <text class="ts" x="40" y="194">hidden exam + tamper checks decide "done"</text>
+        <text class="ts" x="40" y="212">counts only; never the agent's opinion</text>
+        <rect class="ok" x="310" y="140" width="270" height="86" rx="8"/>
+        <text class="tb" x="330" y="170">5 · RECEIPT — enforced by code</text>
+        <text class="ts" x="330" y="194">every stop names the exact unproven claim</text>
+        <text class="ts" x="330" y="212">and ends with a numbered menu</text>
+        <rect class="st" x="600" y="140" width="280" height="86" rx="8"/>
+        <text class="tb" x="620" y="170">THE JUDGE — outside all of it</text>
+        <text class="ts" x="620" y="194">11 cheats, run against the public interface</text>
+        <text class="ts" x="620" y="212">if a gate stops biting, a test goes red</text>
+        <rect class="n2" x="20" y="252" width="860" height="62" rx="8"/>
+        <text class="ts" x="450" y="278" text-anchor="middle" style="fill:#f0b429">Honest footnote: code makes sure you are asked, and that the agent cannot change the page after you said yes.</text>
+        <text class="ts" x="450" y="300" text-anchor="middle">Whether the agent truly understood you is still your call — that is why the Mirror is in plain words.</text>
+      </svg>
+      <figcaption>Five gates, all enforced by code. Two of them hand the decision to you.</figcaption>
+    </figure>
+  </div>
+  <div class="say"><span>Say it out loud</span>"The point of Proofdeck is that the AI's confidence is never the evidence — a machine that can refuse is."</div>
+</section>
+
+<div class="bar">
+  <button id="prev">← Prev</button>
+  <button id="next">Next →</button>
+  <span id="count"></span>
+  <span style="opacity:.7">arrow keys / space / click sides · <b>a</b> = atlas · <b>o</b> = overview</span>
+  <div class="dots" id="dots"></div>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dots = document.getElementById('dots'), count = document.getElementById('count'), prog = document.getElementById('prog');
+  var i = 0;
+  slides.forEach(function(s, n){
+    var k = s.querySelector('.kicker');
+    if (k && !k.dataset.done){ k.textContent = String(n+1).padStart(2,'0') + ' / ' + slides.length + '  ·  ' + k.textContent; k.dataset.done = 1; }
+    var d = document.createElement('i'); d.title = 'slide ' + (n+1);
+    d.addEventListener('click', function(e){ e.stopPropagation(); go(n); });
+    dots.appendChild(d);
+  });
+  function go(n){
+    i = Math.max(0, Math.min(slides.length-1, n));
+    slides.forEach(function(s, k){
+      s.classList.toggle('on', k === i);
+      s.style.position=''; s.style.inset=''; s.style.height='';
+    });
+    Array.prototype.forEach.call(dots.children, function(d, k){ d.classList.toggle('on', k === i); });
+    count.textContent = (i+1) + ' of ' + slides.length;
+    prog.style.width = ((i+1)/slides.length*100) + '%';
+    slides[i].scrollTop = 0;
+    if (window.history && history.replaceState) history.replaceState(null, '', '#' + (i + 1));
+  }
+  function overview(){
+    var on = slides.every(function(s){ return s.classList.contains('on'); });
+    if (on){ go(i); return; }
+    slides.forEach(function(s){ s.classList.add('on'); s.style.position='relative'; s.style.inset='auto'; s.style.height='auto'; });
+    count.textContent = 'overview — press o to return';
+  }
+  document.getElementById('next').addEventListener('click', function(e){ e.stopPropagation(); go(i+1); });
+  document.getElementById('prev').addEventListener('click', function(e){ e.stopPropagation(); go(i-1); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown'){ e.preventDefault(); go(i+1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(i-1); }
+    else if (e.key === 'Home'){ go(0); } else if (e.key === 'End'){ go(slides.length-1); }
+    else if (e.key === 'o' || e.key === 'O'){ overview(); }
+    else if (e.key === 'a' || e.key === 'A'){ window.open('../atlas/atlas.html','_blank'); }
+  });
+  document.addEventListener('click', function(e){
+    if (e.target.closest('.bar')) return;
+    if (e.clientX > window.innerWidth * 0.55) go(i+1); else go(i-1);
+  });
+  var start = parseInt((location.hash || '').replace('#',''), 10);
+  go(isNaN(start) ? 0 : start - 1);
+})();
+</script>

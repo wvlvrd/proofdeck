@@ -1,0 +1,18 @@
+# Pack manifest template.
+pack: _demo
+autonomy: max_gates
+budgets:
+  max_retries_per_module: 3
+  max_yields: 3
+  wall_clock_hours: 8
+
+# Escape hatch for lint.py: binaries/libraries this pack legitimately shells out to
+# or imports beyond the dossier's primitives list. Documented regex false positives
+# for non-Python specs are silenced here, per entry.
+allowlist_extra: []
+
+# Mutation-sensitivity binding for grade.py: the same acceptance check runs on both
+# fixtures, and identical outputs flag HARDCODED_SUSPECT.
+mutation:
+  fixture: fixtures/in1.txt
+  mutated: fixtures/in1.mutated.txt

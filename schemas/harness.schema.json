@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "harness.schema.json",
+  "title": "harness_manifest",
+  "type": "object",
+  "required": ["pack"],
+  "properties": {
+    "pack": { "type": "string", "minLength": 1 },
+    "autonomy": { "type": "string", "default": "max_gates" },
+    "budgets": {
+      "type": "object",
+      "properties": {
+        "max_retries_per_module": { "type": "integer", "minimum": 0 },
+        "max_yields": { "type": "integer", "minimum": 0 },
+        "wall_clock_hours": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "allowlist_extra": { "type": "array", "items": { "type": "string" } },
+    "mutation": {
+      "type": "object",
+      "properties": {
+        "fixture": { "type": "string" },
+        "mutated": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
